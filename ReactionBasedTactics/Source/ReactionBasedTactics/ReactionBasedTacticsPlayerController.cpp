@@ -2,6 +2,7 @@
 
 #include "ReactionBasedTacticsPlayerController.h"
 #include "GameFramework/Pawn.h"
+#include "AIController.h"
 #include "Blueprint/AIBlueprintHelperLibrary.h"
 #include "NiagaraSystem.h"
 #include "NiagaraFunctionLibrary.h"
@@ -11,6 +12,7 @@
 #include "InputActionValue.h"
 #include "EnhancedInputSubsystems.h"
 #include "Engine/LocalPlayer.h"
+#include "Navigation/PathFollowingComponent.h"
 #include "NavigationSystem.h"
 #include "NavigationPath.h"
 #include "GameStates/RBTGameState.h"
@@ -18,7 +20,7 @@
 DEFINE_LOG_CATEGORY(LogTemplateCharacter);
 
 AReactionBasedTacticsPlayerController::AReactionBasedTacticsPlayerController()
-{
+{	
 	PrimaryActorTick.bCanEverTick = true;
 	
 	bIsTouch = false;
@@ -51,18 +53,7 @@ void AReactionBasedTacticsPlayerController::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 
-	if (HasAuthority() && bAwaitingMoveComplete)
-	{
-		APawn* MyPawn = GetPawn();
-		const float Dist2D = FVector::DistXY(MyPawn->GetActorLocation(), CachedDestination);
-		if (Dist2D <= MovementAcceptanceRadius)
-		{
-			StopMovement();
-			bAwaitingMoveComplete = false;
 
-			UE_LOG(LogTemp, Warning, TEXT("Movement complete. Ready for Next Click."))
-		}
-	}
 }
 
 bool AReactionBasedTacticsPlayerController::Server_SetMoveDestination_Validate(const FVector& Dest)
@@ -212,6 +203,19 @@ void AReactionBasedTacticsPlayerController::Server_SetMoveDestination_Implementa
 	bAwaitingMoveComplete = true;
 	UAIBlueprintHelperLibrary::SimpleMoveToLocation(this, CachedDestination);
 	UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, FXCursor, CachedDestination, FRotator::ZeroRotator, FVector(1.f, 1.f, 1.f), true, true, ENCPoolMethod::None, true);
+
+	if (UPathFollowingComponent* PFC = FindComponentByClass<UPathFollowingComponent>())
+	{
+		PFC->OnRequestFinished.RemoveAll(this);
+		PFC->OnRequestFinished.AddUObject(this, &ThisClass::HandleMoveFinished);
+	}
+}
+
+void AReactionBasedTacticsPlayerController::HandleMoveFinished(FAIRequestID RequestID, const FPathFollowingResult& Result)
+{
+	bAwaitingMoveComplete = false;
+
+	UE_LOG(LogTemp, Warning, TEXT("Move finished with result code: %s"), *UEnum::GetValueAsString(Result.Code));
 }
 
 // Triggered every frame when the input is held down

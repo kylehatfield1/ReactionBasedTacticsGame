@@ -6,7 +6,7 @@
 
 void ARBTGameState::OnRep_CurrentTurnParticicpant()
 {
-	//OnTurnParticipantChanged.Broadcast(CurrentTurnParticipant);
+	OnTurnParticipantChanged.Broadcast(CurrentTurnParticipant);
 }
 
 void ARBTGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const

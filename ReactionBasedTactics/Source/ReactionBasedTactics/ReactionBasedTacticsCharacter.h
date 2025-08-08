@@ -10,6 +10,8 @@
 /**
  *  A controllable top-down perspective character
  */
+
+
 UCLASS(abstract)
 class AReactionBasedTacticsCharacter : public ACharacter, public ITurnParticipant
 {
@@ -18,7 +20,9 @@ class AReactionBasedTacticsCharacter : public ACharacter, public ITurnParticipan
 protected:
 	/** How many units this character can move each turn */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Turn")
-	float MaxMovementPoints = 600.f;
+	float MaxMovementPoints = 6000.f;
+
+
 
 private:
 
@@ -34,7 +38,6 @@ private:
 	float RemainingMovementPoints = 0.f;
 
 public:
-
 	/** Constructor */
 	AReactionBasedTacticsCharacter();
 

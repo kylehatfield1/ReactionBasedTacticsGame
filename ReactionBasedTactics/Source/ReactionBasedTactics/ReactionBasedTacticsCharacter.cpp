@@ -23,7 +23,7 @@ AReactionBasedTacticsCharacter::AReactionBasedTacticsCharacter()
 
 	// Configure character movement
 	GetCharacterMovement()->bOrientRotationToMovement = true;
-	GetCharacterMovement()->RotationRate = FRotator(0.f, 640.f, 0.f);
+	GetCharacterMovement()->RotationRate = FRotator(0.f, 540.f, 0.f);
 	GetCharacterMovement()->bConstrainToPlane = true;
 	GetCharacterMovement()->bSnapToPlaneAtStart = true;
 
@@ -58,7 +58,6 @@ void AReactionBasedTacticsCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
 
-	// stub
 }
 
 void AReactionBasedTacticsCharacter::BeginTurn()
@@ -78,5 +77,5 @@ void AReactionBasedTacticsCharacter::EndTurn()
 void AReactionBasedTacticsCharacter::ModifyMovementPoints(float Delta)
 {
 	RemainingMovementPoints = FMath::Clamp(RemainingMovementPoints + Delta, 0.f, MaxMovementPoints);
-	// TODO: update movement-budget display in UI
+	UE_LOG(LogTemp, Warning, TEXT("Remaining Movement Points: %f"), RemainingMovementPoints)
 }

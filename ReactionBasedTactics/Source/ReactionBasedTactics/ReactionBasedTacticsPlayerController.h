@@ -10,6 +10,9 @@
 class UNiagaraSystem;
 class UInputMappingContext;
 class UInputAction;
+struct FAIRequestID;
+struct FPathFollowingResult;
+class UPathFollowingComponent;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
 
@@ -78,6 +81,8 @@ protected:
 
 	UFUNCTION(Server, Reliable, WithValidation)
 	void Server_SetMoveDestination(const FVector& Destination);
+
+	void HandleMoveFinished(FAIRequestID RequestID, const FPathFollowingResult& Result);
 
 	/** Input handlers */
 	void OnInputStarted();
