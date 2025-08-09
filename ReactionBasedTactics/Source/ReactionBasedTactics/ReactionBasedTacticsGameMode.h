@@ -21,6 +21,11 @@ public:
 	/** Constructor */
 	AReactionBasedTacticsGameMode();
 
+	virtual void PostLogin(APlayerController* NewPlayer) override;
+	virtual void Logout(AController* Exiting) override;
+
+	FORCEINLINE class UTurnManager* GetTurnManager() const { return TurnManager; }
+
 protected:
 	virtual void BeginPlay() override;
 
@@ -31,6 +36,9 @@ private:
 	UFUNCTION()
 	void HandleTurnStarted(UObject* ParticipantObject);
 
+	void HandlePlayerPawnChanged(APawn* NewPawn);
+
+	void EnsureTurnManager();
 };
 
 

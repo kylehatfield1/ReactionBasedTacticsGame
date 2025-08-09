@@ -22,6 +22,9 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Turn")
 	float MaxMovementPoints = 6000.f;
 
+	virtual void PossessedBy(AController* NewController) override;
+
+	virtual void UnPossessed() override;
 
 
 private:
@@ -36,6 +39,9 @@ private:
 
 	/** Tracks how many points remain during this turn */
 	float RemainingMovementPoints = 0.f;
+
+	void RegisterSelfWithTurnManager();
+	void UnregisterSelfWithTurnManager();
 
 public:
 	/** Constructor */

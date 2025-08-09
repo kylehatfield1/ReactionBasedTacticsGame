@@ -5,30 +5,103 @@
 
 void UTurnManager::AddParticipant(TScriptInterface<ITurnParticipant> Participant)
 {
-	if (Participant)
+	UObject* Obj = Participant.GetObject();
+	ITurnParticipant* Iface = Participant.GetInterface();
+
+	if (!Obj) return;
+
+	if (!Iface)
 	{
-		Participants.AddUnique(Participant);
+		Iface = Cast<ITurnParticipant>(Obj);
+		if (!Iface) return;
+		Participant.SetObject(Obj);
+		Participant.SetInterface(Iface);
+	}
+
+	const bool balreadyAdded = Participants.ContainsByPredicate(
+		[Obj](const TScriptInterface<ITurnParticipant>& E)
+		{
+			return E.GetObject() == Obj;
+		}
+	);
+
+	if (!balreadyAdded)
+	{
+		Participants.Add(Participant);
+	}
+}
+
+void UTurnManager::RemoveParticipant(TScriptInterface<ITurnParticipant> Participant)
+{
+	UObject* Obj = Participant.GetObject();
+	if (!Obj) return;
+
+	const int32 Index = Participants.IndexOfByPredicate(
+		[Obj](const TScriptInterface<ITurnParticipant>& E)
+		{
+			return E.GetObject() == Obj;
+		}
+	);
+
+	if (Index != INDEX_NONE)
+	{
+		const bool bRemovingCurrent = (Index == CurrentIndex);
+		Participants.RemoveAt(Index);
+
+		if (Participants.Num() == 0)
+		{
+			CurrentIndex = INDEX_NONE;
+			return;
+		}
+
+		if (bRemovingCurrent)
+		{
+			EndCurrentTurn();
+			CurrentIndex = INDEX_NONE;
+			NextTurn();
+		}
+		else if (Index < CurrentIndex)
+		{
+			--CurrentIndex;
+		}
+	}
+}
+
+UObject* UTurnManager::GetCurrentParticipantObject() const
+{
+	if (Participants.IsValidIndex(CurrentIndex))
+	{
+		return Participants[CurrentIndex].GetObject();
+	}
+	else
+	{
+		return nullptr;
 	}
 }
 
 void UTurnManager::NextTurn()
 {
-	if (CurrentIndex != INDEX_NONE)
+	UE_LOG(LogTemp, Warning, TEXT("TM Participants.Num() = %i"), Participants.Num())
+	if (Participants.Num() == 0)
+	{
+		CurrentIndex = INDEX_NONE;
+		return;
+	}
+
+	if (CurrentIndex != INDEX_NONE && Participants.IsValidIndex(CurrentIndex))
 	{
 		EndCurrentTurn();
 	}
 
-	if (Participants.Num() > 0)
-	{
-		CurrentIndex = (CurrentIndex + 1) % Participants.Num();
+	CurrentIndex = (CurrentIndex == INDEX_NONE) ? 0 : (CurrentIndex + 1) % Participants.Num();
 
-		TScriptInterface<ITurnParticipant> Next = Participants[CurrentIndex];
-		if (UObject* Obj = Next.GetObject())
-		{
-			OnTurnStarted.Broadcast(Obj);
-			Next->BeginTurn();
-		}
+	TScriptInterface<ITurnParticipant> Next = Participants[CurrentIndex];
+	if (UObject* Obj = Next.GetObject())
+	{
+		OnTurnStarted.Broadcast(Obj);
+		Next->BeginTurn();
 	}
+	
 }
 
 void UTurnManager::EndCurrentTurn()

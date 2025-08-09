@@ -10,6 +10,7 @@
 #include "GameFramework/SpringArmComponent.h"
 #include "Materials/Material.h"
 #include "Engine/World.h"
+#include "ReactionBasedTacticsGameMode.h"
 
 AReactionBasedTacticsCharacter::AReactionBasedTacticsCharacter()
 {
@@ -78,4 +79,56 @@ void AReactionBasedTacticsCharacter::ModifyMovementPoints(float Delta)
 {
 	RemainingMovementPoints = FMath::Clamp(RemainingMovementPoints + Delta, 0.f, MaxMovementPoints);
 	UE_LOG(LogTemp, Warning, TEXT("Remaining Movement Points: %f"), RemainingMovementPoints)
+}
+
+void AReactionBasedTacticsCharacter::PossessedBy(AController* NewController)
+{
+	Super::PossessedBy(NewController);
+
+	if (HasAuthority() && GetClass()->ImplementsInterface(UTurnParticipant::StaticClass()))
+	{
+		RegisterSelfWithTurnManager();
+	}
+}
+
+void AReactionBasedTacticsCharacter::UnPossessed()
+{
+	if (HasAuthority() && GetClass()->ImplementsInterface(UTurnParticipant::StaticClass()))
+	{
+		UnregisterSelfWithTurnManager();
+	}
+	Super::UnPossessed();
+}
+
+void AReactionBasedTacticsCharacter::RegisterSelfWithTurnManager()
+{
+	if (AReactionBasedTacticsGameMode* GM = GetWorld()->GetAuthGameMode<AReactionBasedTacticsGameMode>())
+	{
+		if (UTurnManager* TM = GM->GetTurnManager())
+		{
+			TScriptInterface<ITurnParticipant> ParticipantRef;
+			ParticipantRef.SetObject(this);
+			ParticipantRef.SetInterface(Cast<ITurnParticipant>(this));
+			TM->AddParticipant(ParticipantRef);
+
+			if (TM->GetCurrentIndex() == INDEX_NONE && TM->GetNumParticipants() > 0)
+			{
+				TM->NextTurn();
+			}
+		}
+	}
+}
+
+void AReactionBasedTacticsCharacter::UnregisterSelfWithTurnManager()
+{
+	if (AReactionBasedTacticsGameMode* GM = GetWorld()->GetAuthGameMode<AReactionBasedTacticsGameMode>())
+	{
+		if (UTurnManager* TM = GM->GetTurnManager())
+		{
+			TScriptInterface<ITurnParticipant> ParticipantRef;
+			ParticipantRef.SetObject(this);
+			ParticipantRef.SetInterface(Cast<ITurnParticipant>(this));
+			TM->RemoveParticipant(ParticipantRef);
+		}
+	}
 }

@@ -15,9 +15,10 @@
 #include "Navigation/PathFollowingComponent.h"
 #include "NavigationSystem.h"
 #include "NavigationPath.h"
+#include "Managers/TurnManager.h"
 #include "GameStates/RBTGameState.h"
+#include "ReactionBasedTacticsGameMode.h"
 
-DEFINE_LOG_CATEGORY(LogTemplateCharacter);
 
 AReactionBasedTacticsPlayerController::AReactionBasedTacticsPlayerController()
 {	
@@ -88,6 +89,7 @@ void AReactionBasedTacticsPlayerController::SetupInputComponent()
 		EnhancedInputComponent->BindAction(SetDestinationClickAction, ETriggerEvent::Triggered, this, &AReactionBasedTacticsPlayerController::OnSetDestinationTriggered);
 		EnhancedInputComponent->BindAction(SetDestinationClickAction, ETriggerEvent::Completed, this, &AReactionBasedTacticsPlayerController::OnSetDestinationReleased);
 		EnhancedInputComponent->BindAction(SetDestinationClickAction, ETriggerEvent::Canceled, this, &AReactionBasedTacticsPlayerController::OnSetDestinationReleased);
+		EnhancedInputComponent->BindAction(EndTurnAction, ETriggerEvent::Triggered, this, &AReactionBasedTacticsPlayerController::OnEndTurnPressed);
 
 		// Setup touch input events
 		//EnhancedInputComponent->BindAction(SetDestinationTouchAction, ETriggerEvent::Started, this, &AReactionBasedTacticsPlayerController::OnInputStarted);
@@ -97,7 +99,7 @@ void AReactionBasedTacticsPlayerController::SetupInputComponent()
 	}
 	else
 	{
-		UE_LOG(LogTemplateCharacter, Error, TEXT("'%s' Failed to find an Enhanced Input Component! This template is built to use the Enhanced Input system. If you intend to use the legacy system, then you will need to update this C++ file."), *GetNameSafe(this));
+		UE_LOG(LogTemp, Error, TEXT("'%s' Failed to find an Enhanced Input Component! This template is built to use the Enhanced Input system. If you intend to use the legacy system, then you will need to update this C++ file."), *GetNameSafe(this));
 	}
 }
 
@@ -134,6 +136,40 @@ void AReactionBasedTacticsPlayerController::OnSetDestinationReleased()
 	if (!bHit) return;
 
 	Server_SetMoveDestination(Hit.Location);
+}
+
+void AReactionBasedTacticsPlayerController::OnEndTurnPressed(const FInputActionValue& Value)
+{
+	UE_LOG(LogTemp, Warning, TEXT("End Turn Pressed."))
+	if (bIsMyTurn && !bAwaitingMoveComplete)
+	{
+		Server_EndTurn();
+	}
+}
+
+void AReactionBasedTacticsPlayerController::Server_EndTurn_Implementation()
+{
+	UE_LOG(LogTemp, Warning, TEXT("Server_EndTurn_Implementation"))
+	if (AReactionBasedTacticsGameMode* GM = GetWorld()->GetAuthGameMode<AReactionBasedTacticsGameMode>())
+	{
+		if (UTurnManager* TM = GM->GetTurnManager())
+		{
+			UObject* CurrentObj = TM->GetCurrentParticipantObject();
+
+			if (APawn* MyPawn = GetPawn())
+			{
+				if (CurrentObj && CurrentObj != MyPawn)
+				{
+					return;
+				}
+				else
+				{	
+					UE_LOG(LogTemp, Warning, TEXT("TM->NextTurn()"))
+					TM->NextTurn();
+				}
+			}
+		}
+	}
 }
 
 void AReactionBasedTacticsPlayerController::Server_SetMoveDestination_Implementation(const FVector& Destination)
@@ -216,6 +252,11 @@ void AReactionBasedTacticsPlayerController::HandleMoveFinished(FAIRequestID Requ
 	bAwaitingMoveComplete = false;
 
 	UE_LOG(LogTemp, Warning, TEXT("Move finished with result code: %s"), *UEnum::GetValueAsString(Result.Code));
+}
+
+bool AReactionBasedTacticsPlayerController::Server_EndTurn_Validate()
+{
+	return true;
 }
 
 // Triggered every frame when the input is held down

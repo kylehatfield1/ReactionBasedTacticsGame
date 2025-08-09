@@ -19,11 +19,18 @@ class REACTIONBASEDTACTICS_API UTurnManager : public UObject
 	GENERATED_BODY()
 
 public:
+	UObject* GetCurrentParticipantObject() const;
+
 	UFUNCTION(BlueprintCallable, Category = "Turn")
 	void AddParticipant(TScriptInterface<ITurnParticipant> Participant);
 
+	void RemoveParticipant(TScriptInterface<ITurnParticipant> PArticipant);
+
 	UFUNCTION(BlueprintCallable, Category = "Turn")
 	void NextTurn();
+
+	int32 GetCurrentIndex() const { return CurrentIndex; }
+	int32 GetNumParticipants() const { return Participants.Num(); }
 
 	UPROPERTY(BlueprintAssignable, Category = "Turn")
 	FOnTurnEvent OnTurnStarted;
